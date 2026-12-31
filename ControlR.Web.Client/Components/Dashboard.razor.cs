@@ -645,18 +645,19 @@ public partial class Dashboard : IAsyncDisposable
     }
   }
 
-  private async Task UpdateDevice(Guid deviceId)
+  private async Task UpdateDevice(Guid deviceId, bool reinstall = false)
   {
     try
     {
-      var updateResult = await MainHub.Server.SendAgentUpdateTrigger2(new(deviceId));
+      var updateResult = await MainHub.Server.SendAgentUpdateTrigger2(new(deviceId, reinstall));
       if (updateResult.IsSuccess)
       {
-        Snackbar.Add("Sending update request", Severity.Success);
+        Snackbar.Add(reinstall ? "Sending reinstall request" : "Sending update request", Severity.Success);
       }
       else
       {
-        Snackbar.Add($"Failed to send update request: {updateResult.Reason}", Severity.Error);
+        var action = reinstall ? "reinstall" : "update";
+        Snackbar.Add($"Failed to send {action} request: {updateResult.Reason}", Severity.Error);
       }
     }
     catch (Exception ex)

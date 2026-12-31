@@ -488,7 +488,7 @@ public partial class ViewerHub(
 
       await _agentHub.Clients
         .Client(authResult.Value.ConnectionId)
-        .ReceiveAgentUpdateTrigger();
+        .ReceiveAgentUpdateTrigger(request.Reinstall);
 
       return HubResult.Ok();
     }

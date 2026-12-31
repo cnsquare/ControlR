@@ -172,6 +172,11 @@
                     </MudMenuItem>
                   }
 
+                  <MudMenuItem Icon="@(Icons.Material.Filled.Autorenew)" IconColor="Color.Info"
+                              OnClick="@(() => UpdateDevice(context.Item.Id, reinstall: true))">
+                    Reinstall
+                  </MudMenuItem>
+
                   <MudMenuItem Icon="@(Icons.Material.Filled.PowerOff)" IconColor="Color.Error"
                               OnClick="@(() => ShutdownDevice(context.Item))">
                     Shutdown

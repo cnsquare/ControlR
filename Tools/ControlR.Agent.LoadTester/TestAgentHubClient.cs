@@ -127,9 +127,9 @@ public class TestAgentHubClient : IAgentHubClient
     return Task.CompletedTask;
   }
 
-  public Task ReceiveAgentUpdateTrigger()
+  public Task ReceiveAgentUpdateTrigger(bool reinstall)
   {
-    Console.WriteLine("Received agent update trigger.");
+    Console.WriteLine($"Received agent update trigger. Reinstall: {reinstall}");
     return Task.CompletedTask;
   }
 

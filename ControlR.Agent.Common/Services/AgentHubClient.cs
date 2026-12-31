@@ -527,11 +527,11 @@ internal class AgentHubClient(
     }
   }
 
-  public async Task ReceiveAgentUpdateTrigger()
+  public async Task ReceiveAgentUpdateTrigger(bool reinstall)
   {
     try
     {
-      _agentUpdater.CheckForUpdate(force: true).Forget();
+      _agentUpdater.CheckForUpdate(force: true, reinstall: reinstall).Forget();
     }
     catch (Exception ex)
     {

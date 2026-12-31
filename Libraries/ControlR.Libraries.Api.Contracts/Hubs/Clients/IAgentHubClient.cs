@@ -23,7 +23,7 @@ public interface IAgentHubClient
   Task<HubResult<GetRootDrivesResponseDto>> GetRootDrives(GetRootDrivesRequestDto requestDto);
   Task<HubResult> InvokeCtrlAltDel(InvokeCtrlAltDelRequestDto requestDto);
   Task InvokeWakeDevice(WakeDeviceDto dto);
-  Task ReceiveAgentUpdateTrigger();
+  Task ReceiveAgentUpdateTrigger(bool reinstall);
   Task ReceivePowerStateChange(PowerStateChangeType changeType);
   Task<HubResult> ReceiveTerminalInput(TerminalInputDto dto);
   Task RefreshDeviceInfo();

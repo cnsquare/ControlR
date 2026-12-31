@@ -19,9 +19,10 @@ internal interface IAgentMaintenanceService : IHostedService
   /// Checks for updates to the ControlR agent.
   /// </summary>
   /// <param name="force">Whether to force an update check, bypassing DisableAutoUpdate in developer settings.</param>
+  /// <param name="reinstall">Whether to reinstall the current bundle even when its hash already matches the server's (a repair).</param>
   /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
   /// <returns>A task representing the asynchronous operation.</returns>
-  Task CheckForUpdate(bool force = false, CancellationToken cancellationToken = default);
+  Task CheckForUpdate(bool force = false, bool reinstall = false, CancellationToken cancellationToken = default);
 
   /// <summary>
   /// Downloads and launches the platform installer to repair the installed desktop client payload.
@@ -60,8 +61,11 @@ internal class AgentMaintenanceService(
   private readonly ISystemEnvironment _systemEnvironment = environmentHelper;
   private readonly TimeProvider _timeProvider = timeProvider;
 
-  public async Task CheckForUpdate(bool force = false, CancellationToken cancellationToken = default)
+  public async Task CheckForUpdate(bool force = false, bool reinstall = false, CancellationToken cancellationToken = default)
   {
+    // A reinstall is always an explicit, forced action.
+    force = force || reinstall;
+
     if (!force && _optionsAccessor.DisableAutoUpdate)
     {
       _logger.LogInformation("Auto-update disabled in developer options.  Skipping update check.");
@@ -147,11 +151,17 @@ internal class AgentMaintenanceService(
       }
 
       // A migration always runs the installer, even if the hashes happen to agree, because the
-      // install still has to move onto the brand and instance id the server names.
-      if (!isMigration && string.Equals(localHash, metadata.BundleSha256, StringComparison.OrdinalIgnoreCase))
+      // install still has to move onto the brand and instance id the server names. A reinstall is an
+      // explicit repair request, so it runs the installer even when the hashes already match.
+      if (!isMigration && !reinstall && string.Equals(localHash, metadata.BundleSha256, StringComparison.OrdinalIgnoreCase))
       {
         _logger.LogInformation("Version is current (hash match).");
         return;
+      }
+
+      if (reinstall && !isMigration && string.Equals(localHash, metadata.BundleSha256, StringComparison.OrdinalIgnoreCase))
+      {
+        _logger.LogInformation("Reinstall requested; reinstalling the current bundle despite a hash match.");
       }
 
       _logger.LogInformation("Update found. Downloading bootstrap installer.");
