@@ -27,6 +27,8 @@ public partial class RemoteDisplay : JsInteropableComponent
   public required IClipboardManager ClipboardManager { get; init; }
   [Inject]
   public required IDeviceState DeviceState { get; init; }
+  [Inject]
+  public required IDeviceAccessPermissionsState DeviceAccessPermissionsState { get; init; }
   [Parameter]
   [EditorRequired]
   public required bool IsVisible { get; set; }
@@ -263,7 +265,9 @@ public partial class RemoteDisplay : JsInteropableComponent
       {
         await SyncRecording();
         await InvokeAsync(StateHasChanged);
-      })
+      }),
+      // Re-render when device-access permissions arrive so the Chat button appears/hides correctly.
+      DeviceAccessPermissionsState.OnStateChanged(() => InvokeAsync(StateHasChanged))
     );
 
     if (RemoteControlState.IsVirtualKeyboardToggled)
