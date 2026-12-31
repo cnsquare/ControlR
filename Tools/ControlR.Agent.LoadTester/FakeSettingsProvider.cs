@@ -7,6 +7,9 @@ internal class FakeSettingsProvider(Guid deviceId, Uri serverUri) : IOptionsAcce
 {
   public Guid DeviceId => deviceId;
 
+  public string? AgentDisplayName => null;
+  public string? FleetEnrollmentSecret => null;
+
   public bool DisableAutoUpdate => true;
   public int HubDtoChunkSize => 100;
   public string InstanceId { get; } = string.Empty;
@@ -37,6 +40,11 @@ internal class FakeSettingsProvider(Guid deviceId, Uri serverUri) : IOptionsAcce
   }
 
   public Task UpdateId(Guid uid)
+  {
+    return Task.CompletedTask;
+  }
+
+  public Task UpdateFleetEnrollmentSecret(string fleetEnrollmentSecret)
   {
     return Task.CompletedTask;
   }
