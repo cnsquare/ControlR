@@ -219,7 +219,17 @@ public class DesktopClientRpcService(
     {
       _logger.LogInformation("Handling shutdown command. Reason: {Reason}", dto.Reason);
       await _remoteControlHostManager.StopAllHosts(dto.Reason);
-      _appLifetime.Shutdown(0);
+
+      // This handler runs on an RPC worker thread. Calling Shutdown() here makes Avalonia marshal onto
+      // the UI thread via Dispatcher.Invoke and wait, but the dispatcher is already tearing down, so the
+      // wait is canceled and surfaces as a TaskCanceledException on an otherwise-clean exit. Post the
+      // shutdown onto the UI thread and return without waiting so it runs on the correct thread.
+      Dispatcher.UIThread.Post(() => _appLifetime.Shutdown(0));
+    }
+    catch (OperationCanceledException ex)
+    {
+      // Expected: the host's lifetime token fires as part of the shutdown we just requested.
+      _logger.LogInformation(ex, "Shutdown command completed during teardown.");
     }
     catch (Exception ex)
     {
