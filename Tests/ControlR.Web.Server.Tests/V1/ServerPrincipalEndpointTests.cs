@@ -56,6 +56,7 @@ public class ServerPrincipalEndpointTests(ITestOutputHelper testOutput)
     var result = await controller.CreateForUser(
       services.GetRequiredService<AppDb>(),
       services.GetRequiredService<IAuthorizationService>(),
+      services.GetRequiredService<ControlR.Web.Server.Services.Authorization.IPermissionEvaluator>(),
       services.GetRequiredService<ILogonTokenScopeService>(),
       services.GetRequiredService<IPublicUrlProvider>(),
       new CreateLogonTokenForUserRequestDto(device.Id, tenant.Id, user.Id, ExpirationMinutes: 15));
