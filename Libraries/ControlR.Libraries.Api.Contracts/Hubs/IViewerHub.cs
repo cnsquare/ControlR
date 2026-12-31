@@ -36,6 +36,8 @@ public partial interface IViewerHub
 
   Task<HubResult<int>> GetSharedSessionViewerCount(SharedSessionViewerCountRequestDto request);
 
+  Task<HubResult<SharedSessionChatContextDto>> GetSharedSessionChatContext(GetSharedSessionChatContextRequestDto request);
+
   Task<HubResult> RequestVncSession2(VncSessionRequestDto sessionRequestDto);
 
   Task<HubResult> SendAgentUpdateTrigger2(SendAgentUpdateTriggerRequestDto request);

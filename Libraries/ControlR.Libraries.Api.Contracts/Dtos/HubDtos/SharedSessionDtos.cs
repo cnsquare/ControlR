@@ -7,7 +7,11 @@ namespace ControlR.Libraries.Api.Contracts.Dtos.HubDtos;
 /// device tees that session's already-encoded frames to the fan-out.
 /// </summary>
 [MessagePackObject(keyAsPropertyName: true)]
-public record StartSharedSessionRequestDto(Guid DeviceId, Guid RemoteControlSessionId);
+public record StartSharedSessionRequestDto(
+  Guid DeviceId,
+  Guid RemoteControlSessionId,
+  int TargetSystemSession = 0,
+  int TargetProcessId = 0);
 
 /// <summary>
 /// Server → agent → device instruction to begin producing to a shared (fan-out) session. The device
@@ -38,3 +42,17 @@ public record EndSharedSessionRequestDto(Guid SessionId);
 /// </summary>
 [MessagePackObject(keyAsPropertyName: true)]
 public record SharedSessionViewerCountRequestDto(Guid SessionId);
+
+/// <summary>
+/// A co-viewer asks for the device/desktop coordinates of a shared session so it can chat with the
+/// person at the device. The server returns them only to a caller authorized to chat on that device.
+/// </summary>
+[MessagePackObject(keyAsPropertyName: true)]
+public record GetSharedSessionChatContextRequestDto(Guid SessionId);
+
+/// <summary>
+/// The device/desktop coordinates a co-viewer needs to send chat for a shared session. The caller still
+/// has to hold the chat permission; this only names which device and desktop session the chat targets.
+/// </summary>
+[MessagePackObject(keyAsPropertyName: true)]
+public record SharedSessionChatContextDto(Guid DeviceId, int SystemSessionId, int ProcessId);

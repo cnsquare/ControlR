@@ -24,7 +24,7 @@ public class RemoteControlFanoutEndpointTests(ITestOutputHelper testOutput)
 
     var sessionId = Guid.NewGuid();
     testServer.Services.GetRequiredService<IRemoteControlSharedSessionStore>()
-      .Register(sessionId, "producer-token", "viewer-token");
+      .Register(sessionId, "producer-token", "viewer-token", new SharedSessionContext(Guid.NewGuid(), 1, 100));
 
     // Producer connects first so the session's fan-out exists before the viewer joins.
     using var producerSocket = await ConnectAsync(testServer, sessionId, "producer", "producer-token", ct);
@@ -56,7 +56,7 @@ public class RemoteControlFanoutEndpointTests(ITestOutputHelper testOutput)
 
     var sessionId = Guid.NewGuid();
     testServer.Services.GetRequiredService<IRemoteControlSharedSessionStore>()
-      .Register(sessionId, "producer-token", "viewer-token");
+      .Register(sessionId, "producer-token", "viewer-token", new SharedSessionContext(Guid.NewGuid(), 1, 100));
 
     // A viewer presenting the producer token (or any wrong token) must be refused the upgrade.
     await Assert.ThrowsAnyAsync<Exception>(

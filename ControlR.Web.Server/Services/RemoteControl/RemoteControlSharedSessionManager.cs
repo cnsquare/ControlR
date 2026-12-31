@@ -11,6 +11,12 @@ namespace ControlR.Web.Server.Services.RemoteControl;
 public sealed record SharedSessionGrant(Guid SessionId, string ProducerToken, string ViewerToken);
 
 /// <summary>
+/// The device and desktop session a shared (fan-out) session targets. Stored so an authorized co-viewer
+/// can chat with the person at the device without re-deriving the coordinates.
+/// </summary>
+public sealed record SharedSessionContext(Guid DeviceId, int SystemSessionId, int ProcessId);
+
+/// <summary>
 /// Creates and tears down shared remote-control sessions: mints the producer and viewer tokens, and
 /// registers / removes them in the <see cref="IRemoteControlSharedSessionStore"/>. The fan-out itself
 /// is created when the desktop producer connects and removed when it disconnects; ending a session here
@@ -18,8 +24,13 @@ public sealed record SharedSessionGrant(Guid SessionId, string ProducerToken, st
 /// </summary>
 public interface IRemoteControlSharedSessionManager
 {
-  SharedSessionGrant StartSession();
+  SharedSessionGrant StartSession(SharedSessionContext context);
   void EndSession(Guid sessionId);
+
+  /// <summary>
+  /// The device/desktop coordinates a shared session targets, or false when the session is unknown.
+  /// </summary>
+  bool TryGetContext(Guid sessionId, out SharedSessionContext context);
 
   /// <summary>
   /// The number of viewers currently connected to a shared session's fan-out, or 0 if no fan-out is
@@ -35,14 +46,17 @@ public sealed class RemoteControlSharedSessionManager(
   private readonly IRemoteControlFanoutRegistry _registry = registry;
   private readonly IRemoteControlSharedSessionStore _store = store;
 
-  public SharedSessionGrant StartSession()
+  public SharedSessionGrant StartSession(SharedSessionContext context)
   {
     var sessionId = Guid.NewGuid();
     var producerToken = GenerateToken();
     var viewerToken = GenerateToken();
-    _store.Register(sessionId, producerToken, viewerToken);
+    _store.Register(sessionId, producerToken, viewerToken, context);
     return new SharedSessionGrant(sessionId, producerToken, viewerToken);
   }
+
+  public bool TryGetContext(Guid sessionId, out SharedSessionContext context) =>
+    _store.TryGetContext(sessionId, out context);
 
   public void EndSession(Guid sessionId)
   {

@@ -3,6 +3,7 @@
 @using ControlR.Libraries.Signalr.Client
 
 @inject IHubConnection<IViewerHub> ViewerHub
+@inject IRemoteControlState RemoteControlState
 @inject NavigationManager Navigation
 @inject ISnackbar Snackbar
 @inject IJSRuntime Js
@@ -81,8 +82,14 @@
     _working = true;
     try
     {
+      // Carry the controlled desktop's coordinates so invited co-viewers can chat with the device user.
+      var rc = RemoteControlState.CurrentSession;
       var result = await ViewerHub.Server.StartSharedRemoteControlSession(
-        new StartSharedSessionRequestDto(DeviceId, RemoteControlSessionId));
+        new StartSharedSessionRequestDto(
+          DeviceId,
+          RemoteControlSessionId,
+          rc?.TargetSystemSession ?? 0,
+          rc?.TargetProcessId ?? 0));
 
       if (!result.IsSuccess || result.Value is null)
       {

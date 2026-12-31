@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.Security.Claims;
 using ControlR.Libraries.Api.Contracts.Dtos.HubDtos;
 using ControlR.Web.Server.Authz.Permissions;
+using ControlR.Web.Server.Services.RemoteControl;
 using ControlR.Web.Server.Services.RemoteSessions;
 using Microsoft.AspNetCore.SignalR;
 
@@ -185,7 +186,8 @@ public partial class ViewerHub
         return HubResult.Fail<StartSharedSessionResponseDto>("Device is not currently online.", OperationFailureCode.DeviceOffline);
       }
 
-      var grant = _sharedSessionManager.StartSession();
+      var grant = _sharedSessionManager.StartSession(
+        new SharedSessionContext(request.DeviceId, request.TargetSystemSession, request.TargetProcessId));
 
       // Tell the device to tee its active remote-control session to the fan-out as the producer. If it
       // can't (host gone, offline), tear the grant down so no viewer waits on a stream that never comes.
@@ -283,6 +285,38 @@ public partial class ViewerHub
     {
       _logger.LogError(ex, "Error while getting the shared-session viewer count.");
       return Task.FromResult(HubResult.Fail<int>("An error occurred."));
+    }
+  }
+
+  /// <summary>
+  /// Returns the device/desktop coordinates a shared session targets so an invited co-viewer can chat
+  /// with the person at the device. Unlike the viewer-count check (owner only), any caller may ask, but
+  /// only one authorized to chat on the session's device gets the coordinates; everyone else is refused.
+  /// The coordinates are not a secret, but gating them on the chat permission keeps the co-view page from
+  /// offering a chat the caller could never actually send.
+  /// </summary>
+  public async Task<HubResult<SharedSessionChatContextDto>> GetSharedSessionChatContext(
+    GetSharedSessionChatContextRequestDto request)
+  {
+    try
+    {
+      if (!_sharedSessionManager.TryGetContext(request.SessionId, out var context))
+      {
+        return HubResult.Fail<SharedSessionChatContextDto>("Shared session not found.");
+      }
+
+      if (await TryAuthorizeAgainstDevice(context.DeviceId, DeviceResourcePolicies.ChatSend) is not { IsSuccess: true })
+      {
+        return HubResult.Fail<SharedSessionChatContextDto>("Unauthorized.");
+      }
+
+      return HubResult.Ok(
+        new SharedSessionChatContextDto(context.DeviceId, context.SystemSessionId, context.ProcessId));
+    }
+    catch (Exception ex)
+    {
+      _logger.LogError(ex, "Error while getting the shared-session chat context.");
+      return HubResult.Fail<SharedSessionChatContextDto>("An error occurred.");
     }
   }
 

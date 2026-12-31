@@ -18,6 +18,80 @@
   }
 
   <canvas id="@_canvasId" class="shared-view-canvas @(_connected ? "" : "d-none")"></canvas>
+
+  @if (_canChat && _connected)
+  {
+    @if (!_chatOpen)
+    {
+      <MudTooltip Text="Chat with the device user">
+        <MudIconButton Icon="@Icons.Material.Filled.Chat" Color="Color.Primary" Variant="Variant.Filled"
+                       Class="shared-view-chat-fab" OnClick="ToggleChat" />
+      </MudTooltip>
+    }
+    else
+    {
+      <MudPaper Class="shared-view-chat-panel pa-2 d-flex flex-column" Elevation="8">
+        <div class="d-flex align-center mb-1">
+          <MudIcon Icon="@Icons.Material.Filled.Chat" Size="Size.Small" Color="Color.Primary" Class="me-1" />
+          <MudText Typo="Typo.subtitle2">Chat with the device user</MudText>
+          <MudSpacer />
+          <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="ToggleChat" />
+        </div>
+
+        <div @ref="_chatMessagesContainer" class="shared-view-chat-messages">
+          @if (ChatState.ChatMessages.Count == 0)
+          {
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Align="Align.Center" Class="mt-4">
+              No messages yet. Send a message to start the conversation.
+            </MudText>
+          }
+          else
+          {
+            @foreach (var message in ChatState.ChatMessages)
+            {
+              @if (message.IsSystemMessage)
+              {
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Align="Align.Center" Class="d-block my-1">
+                  @message.Message · @message.Timestamp.ToString("h:mm tt")
+                </MudText>
+              }
+              else
+              {
+                <div class="d-flex flex-column mb-2 @(message.IsFromViewer ? "align-end" : "align-start")">
+                  <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    @message.SenderName · @message.Timestamp.ToString("h:mm tt")
+                  </MudText>
+                  <div class="@($"shared-view-chat-bubble {(message.IsFromViewer ? "shared-view-chat-bubble-viewer" : "shared-view-chat-bubble-device")}")">
+                    @message.Message
+                  </div>
+                </div>
+              }
+            }
+          }
+        </div>
+
+        <div class="shared-view-chat-quick mt-1">
+          <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Primary"
+                     StartIcon="@Icons.Material.Filled.Check" OnClick="@(() => SendQuickReply("OK"))">OK</MudButton>
+          <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Success"
+                     StartIcon="@Icons.Material.Filled.ThumbUp" OnClick="@(() => SendQuickReply("Yes"))">Yes</MudButton>
+          <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Error"
+                     StartIcon="@Icons.Material.Filled.ThumbDown" OnClick="@(() => SendQuickReply("No"))">No</MudButton>
+        </div>
+
+        <MudTextField T="string" @ref="_chatInput"
+                      @bind-Value="ChatState.NewMessage" @bind-Text="ChatState.NewMessage"
+                      Placeholder="Enter a message" Immediate="true" AutoFocus="true"
+                      OnKeyDown="HandleChatKeyDown"
+                      Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.Send"
+                      AdornmentColor="Color.Info" OnAdornmentClick="SendMessage"
+                      Lines="@(ChatState.EnableMultiline ? 3 : 1)" Class="mt-1" />
+
+        <MudSwitch @bind-Value="ChatState.EnableMultiline" Color="Color.Success" Label="Multiline"
+                   Size="Size.Small" Class="mt-1" />
+      </MudPaper>
+    }
+  }
 </div>
 
 <style>
@@ -41,6 +115,61 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+    color: var(--mud-palette-text-primary);
+  }
+
+  .shared-view-chat-fab {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    z-index: 10;
+  }
+
+  .shared-view-chat-panel {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    z-index: 10;
+    width: 340px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 120px);
+    background-color: var(--mud-palette-surface);
+  }
+
+  .shared-view-chat-messages {
+    flex: 1 1 auto;
+    min-height: 160px;
+    max-height: 40vh;
+    overflow-y: auto;
+    padding: 4px;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--mud-default-borderradius);
+  }
+
+  .shared-view-chat-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .shared-view-chat-bubble {
+    display: inline-block;
+    max-width: 85%;
+    padding: 6px 10px;
+    border-radius: 10px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+
+  .shared-view-chat-bubble-viewer {
+    background-color: var(--mud-palette-primary);
+    color: var(--mud-palette-primary-text);
+  }
+
+  .shared-view-chat-bubble-device {
+    background-color: var(--mud-palette-background-grey);
     color: var(--mud-palette-text-primary);
   }
 </style>

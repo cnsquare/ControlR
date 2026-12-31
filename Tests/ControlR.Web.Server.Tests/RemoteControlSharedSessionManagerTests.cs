@@ -11,7 +11,7 @@ public class RemoteControlSharedSessionManagerTests
     var store = new RemoteControlSharedSessionStore();
     var manager = new RemoteControlSharedSessionManager(store, registry);
 
-    var grant = manager.StartSession();
+    var grant = manager.StartSession(new SharedSessionContext(Guid.NewGuid(), 1, 100));
 
     Assert.NotEqual(Guid.Empty, grant.SessionId);
     Assert.False(string.IsNullOrWhiteSpace(grant.ProducerToken));
@@ -32,8 +32,8 @@ public class RemoteControlSharedSessionManagerTests
     var store = new RemoteControlSharedSessionStore();
     var manager = new RemoteControlSharedSessionManager(store, registry);
 
-    var first = manager.StartSession();
-    var second = manager.StartSession();
+    var first = manager.StartSession(new SharedSessionContext(Guid.NewGuid(), 1, 100));
+    var second = manager.StartSession(new SharedSessionContext(Guid.NewGuid(), 1, 100));
 
     Assert.NotEqual(first.SessionId, second.SessionId);
     Assert.NotEqual(first.ProducerToken, second.ProducerToken);
@@ -47,7 +47,7 @@ public class RemoteControlSharedSessionManagerTests
     var store = new RemoteControlSharedSessionStore();
     var manager = new RemoteControlSharedSessionManager(store, registry);
 
-    var grant = manager.StartSession();
+    var grant = manager.StartSession(new SharedSessionContext(Guid.NewGuid(), 1, 100));
 
     // No fan-out yet (the producer has not connected), so there are no viewers.
     Assert.Equal(0, manager.GetViewerCount(grant.SessionId));
@@ -68,7 +68,7 @@ public class RemoteControlSharedSessionManagerTests
     var store = new RemoteControlSharedSessionStore();
     var manager = new RemoteControlSharedSessionManager(store, registry);
 
-    var grant = manager.StartSession();
+    var grant = manager.StartSession(new SharedSessionContext(Guid.NewGuid(), 1, 100));
     // Simulate a connected producer + viewer.
     var fanout = registry.GetOrCreate(grant.SessionId);
     var viewer = fanout.Subscribe(Guid.NewGuid());

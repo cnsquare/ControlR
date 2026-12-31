@@ -1,3 +1,5 @@
+using ControlR.Libraries.Api.Contracts.Dtos.Devices;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 
 namespace ControlR.Web.Client.Components.Pages;
@@ -19,6 +21,14 @@ public partial class SharedSessionViewer : ComponentBase, IAsyncDisposable
   private IJSObjectReference? _module;
   private Task? _streamTask;
 
+  // Co-viewer chat: available only when this viewer is authorized to chat on the session's device.
+  private bool _canChat;
+  private bool _chatOpen;
+  private bool _chatSetupDone;
+  private Guid _chatDeviceId;
+  private MudTextField<string>? _chatInput;
+  private ElementReference _chatMessagesContainer;
+
   [Parameter]
   public Guid SessionId { get; set; }
 
@@ -35,10 +45,38 @@ public partial class SharedSessionViewer : ComponentBase, IAsyncDisposable
   public required IJSRuntime Js { get; init; }
 
   [Inject]
+  public required IJsInterop JsInterop { get; init; }
+
+  [Inject]
   public required ILogger<SharedSessionViewer> Logger { get; init; }
+
+  [Inject]
+  public required IHubConnection<IViewerHub> ViewerHub { get; init; }
+
+  [Inject]
+  public required IChatState ChatState { get; init; }
+
+  [Inject]
+  public required IMessenger Messenger { get; init; }
+
+  [Inject]
+  public required ISnackbar Snackbar { get; init; }
 
   public async ValueTask DisposeAsync()
   {
+    try
+    {
+      Messenger.UnregisterAll(this);
+      if (_canChat)
+      {
+        ChatState.Clear();
+      }
+    }
+    catch
+    {
+      // Non-fatal during teardown.
+    }
+
     await _cts.CancelAsync();
 
     if (_streamTask is not null)
@@ -102,12 +140,200 @@ public partial class SharedSessionViewer : ComponentBase, IAsyncDisposable
 
       await _module.InvokeAsync<bool>("initializeViewer", _canvasId);
       _streamTask = StreamAsync();
+      await TrySetupChatAsync();
     }
     catch (Exception ex)
     {
       Logger.LogError(ex, "Failed to initialize the shared-session co-viewer.");
       _error = "Could not start the co-viewer.";
       StateHasChanged();
+    }
+  }
+
+  /// <summary>
+  /// Enables chat only when this co-viewer is authorized to chat on the session's device. The server
+  /// returns the device/desktop coordinates only in that case, so a viewer without the chat permission
+  /// simply gets no chat UI rather than a composer whose sends would be refused.
+  /// </summary>
+  private async Task TrySetupChatAsync()
+  {
+    if (_chatSetupDone)
+    {
+      return;
+    }
+    _chatSetupDone = true;
+
+    try
+    {
+      if (!ViewerHub.IsConnected)
+      {
+        return;
+      }
+
+      var result = await ViewerHub.Server.GetSharedSessionChatContext(new(SessionId));
+      if (!result.IsSuccess || result.Value is null)
+      {
+        // Not authorized to chat (or session gone) — leave the co-view read-only.
+        return;
+      }
+
+      var ctx = result.Value;
+      ChatState.Clear();
+      ChatState.CurrentSession = new DesktopSession
+      {
+        SystemSessionId = ctx.SystemSessionId,
+        ProcessId = ctx.ProcessId,
+      };
+      ChatState.SessionId = Guid.NewGuid();
+
+      Messenger.Register<DtoReceivedMessage<ChatResponseHubDto>>(this, HandleChatResponseReceived);
+
+      _canChat = true;
+      _chatDeviceId = ctx.DeviceId;
+      await InvokeAsync(StateHasChanged);
+    }
+    catch (Exception ex)
+    {
+      Logger.LogWarning(ex, "Could not set up co-viewer chat; continuing read-only.");
+    }
+  }
+
+  private void ToggleChat()
+  {
+    _chatOpen = !_chatOpen;
+  }
+
+  private async Task HandleChatResponseReceived(object subscriber, DtoReceivedMessage<ChatResponseHubDto> message)
+  {
+    var response = message.Dto;
+    if (response.SessionId != ChatState.SessionId)
+    {
+      return;
+    }
+
+    ChatState.ChatMessages.Add(new ChatMessage
+    {
+      Message = response.Message,
+      SenderName = response.SenderUsername,
+      Timestamp = response.Timestamp,
+      IsFromViewer = false,
+      Kind = response.Kind,
+    });
+
+    await InvokeAsync(StateHasChanged);
+    await TryScrollChatToEnd();
+  }
+
+  private async Task HandleChatKeyDown(KeyboardEventArgs args)
+  {
+    if (args.Key != "Enter")
+    {
+      return;
+    }
+
+    if (ChatState.EnableMultiline && args.CtrlKey)
+    {
+      await SendMessage();
+    }
+    else if (!ChatState.EnableMultiline)
+    {
+      await SendMessage();
+    }
+  }
+
+  private async Task SendMessage()
+  {
+    if (string.IsNullOrWhiteSpace(ChatState.NewMessage))
+    {
+      return;
+    }
+
+    var text = ChatState.NewMessage.Trim();
+    ChatState.NewMessage = string.Empty;
+
+    if (!await SendText(text))
+    {
+      ChatState.NewMessage = text;
+    }
+
+    if (_chatInput is not null)
+    {
+      await _chatInput.FocusAsync();
+    }
+  }
+
+  private async Task SendQuickReply(string text)
+  {
+    await SendText(text);
+    if (_chatInput is not null)
+    {
+      await _chatInput.FocusAsync();
+    }
+  }
+
+  private async Task<bool> SendText(string messageText)
+  {
+    if (string.IsNullOrWhiteSpace(messageText) || !_canChat || ChatState.CurrentSession is null)
+    {
+      return false;
+    }
+
+    try
+    {
+      var newMessage = messageText.Trim();
+
+      var chatDto = new ChatMessageHubDto(
+        _chatDeviceId,
+        ChatState.SessionId,
+        newMessage,
+        string.Empty, // SenderName set in the hub
+        string.Empty, // SenderEmail set in the hub
+        ChatState.CurrentSession.SystemSessionId,
+        ChatState.CurrentSession.ProcessId,
+        DateTimeOffset.Now,
+        Kind: ChatMessageKind.TextSend);
+
+      var chatMessage = new ChatMessage
+      {
+        Message = newMessage,
+        SenderName = "You",
+        Timestamp = DateTimeOffset.Now,
+        IsFromViewer = true,
+        Kind = ChatMessageKind.TextSend,
+      };
+
+      ChatState.ChatMessages.Add(chatMessage);
+
+      var result = await ViewerHub.Server.SendChatMessage2(chatDto);
+      if (!result.IsSuccess)
+      {
+        Logger.LogError("Failed to send co-viewer chat message: {Error}", result.Reason);
+        Snackbar.Add("Failed to send message", Severity.Error);
+        _ = ChatState.ChatMessages.Remove(chatMessage);
+        return false;
+      }
+
+      await InvokeAsync(StateHasChanged);
+      await TryScrollChatToEnd();
+      return true;
+    }
+    catch (Exception ex)
+    {
+      Logger.LogError(ex, "Error sending co-viewer chat message.");
+      Snackbar.Add("Error sending message", Severity.Error);
+      return false;
+    }
+  }
+
+  private async Task TryScrollChatToEnd()
+  {
+    try
+    {
+      await JsInterop.ScrollToEnd(_chatMessagesContainer);
+    }
+    catch
+    {
+      // Non-fatal.
     }
   }
 
