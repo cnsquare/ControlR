@@ -31,7 +31,13 @@ else
 {
   <MudSimpleTable Dense>
     <thead>
-      <tr><th>Started</th><th>Type</th><th>Device</th><th>User</th><th>IP address</th><th>Duration</th><th>Status</th><th>Details</th></tr>
+      <tr>
+        <th>Started</th><th>Type</th><th>Device</th><th>User</th><th>IP address</th><th>Duration</th><th>Status</th><th>Details</th>
+        @if (_canDelete)
+        {
+          <th style="text-align:right">Actions</th>
+        }
+      </tr>
     </thead>
     <tbody>
       @foreach (var log in FilteredLogs)
@@ -45,6 +51,15 @@ else
           <td>@GetDuration(log)</td>
           <td>@GetStatus(log)</td>
           <td>@log.Detail</td>
+          @if (_canDelete)
+          {
+            <td style="text-align:right">
+              <MudTooltip Text="Delete">
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small"
+                               OnClick="@(() => Delete(log))" />
+              </MudTooltip>
+            </td>
+          }
         </tr>
       }
     </tbody>

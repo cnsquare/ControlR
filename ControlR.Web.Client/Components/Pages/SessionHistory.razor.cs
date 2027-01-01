@@ -9,14 +9,18 @@ public partial class SessionHistory
 {
   private const int MaxLogs = 1000;
 
+  private bool _canDelete;
   private string? _filter;
   private bool _isLoaded;
   private RemoteSessionLogDto[] _logs = [];
+  private Guid _tenantId;
 
   [Inject]
   public required AuthenticationStateProvider AuthState { get; init; }
   [Inject]
   public required IControlrApi ControlrApi { get; init; }
+  [Inject]
+  public required IDialogService DialogService { get; init; }
   [Inject]
   public required IJSRuntime JsRuntime { get; init; }
   [Inject]
@@ -38,6 +42,11 @@ public partial class SessionHistory
       return;
     }
 
+    _tenantId = tenantId;
+    _canDelete = state.User.HasClaim(
+      PermissionPolicies.ClientPolicyClaimType,
+      PolicyNames.RequireRemoteSessionLogsDelete);
+
     var result = await ControlrApi.V1.RemoteSessionLogs.GetRemoteSessionLogs(tenantId, MaxLogs);
     if (result.IsSuccess && result.Value is { } logs)
     {
@@ -49,6 +58,29 @@ public partial class SessionHistory
     }
 
     _isLoaded = true;
+  }
+
+  private async Task Delete(RemoteSessionLogDto log)
+  {
+    var confirm = await DialogService.ShowMessageBoxAsync(
+      "Delete session log",
+      "Delete this session history entry permanently? This cannot be undone.",
+      yesText: "Delete", noText: "Cancel");
+    if (confirm != true)
+    {
+      return;
+    }
+
+    var result = await ControlrApi.V1.RemoteSessionLogs.DeleteRemoteSessionLog(_tenantId, log.Id);
+    if (result.IsSuccess)
+    {
+      _logs = [.. _logs.Where(x => x.Id != log.Id)];
+      Snackbar.Add("Session log deleted.", Severity.Success);
+    }
+    else
+    {
+      Snackbar.Add(result.Reason, Severity.Error);
+    }
   }
 
   private async Task ExportCsv()

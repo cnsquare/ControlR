@@ -50,6 +50,7 @@ public static class PermissionPresets
         PermissionNames.TenantTagsWrite,
         PermissionNames.TenantPermissionsRead,
         PermissionNames.TenantAuthorizationLogsRead,
+        PermissionNames.TenantRemoteSessionLogsDelete,
         PermissionNames.TenantPermissionsWrite,
         PermissionNames.TenantPermissionsDeny,
         PermissionNames.PersonalAccessTokenSelfRead,

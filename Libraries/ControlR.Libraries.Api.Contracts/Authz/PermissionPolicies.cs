@@ -46,6 +46,7 @@ public static class PermissionPolicies
       [PolicyNames.RequireCustomersWrite] = new(PermissionNames.TenantCustomersWrite, PermissionScopeKind.Tenant),
       [PolicyNames.RequireRecordingsRead] = new(PermissionNames.RecordingsRead, PermissionScopeKind.Tenant),
       [PolicyNames.RequireRecordingsDelete] = new(PermissionNames.RecordingsDelete, PermissionScopeKind.Tenant),
+      [PolicyNames.RequireRemoteSessionLogsDelete] = new(PermissionNames.TenantRemoteSessionLogsDelete, PermissionScopeKind.Tenant),
       [PolicyNames.RequireScriptsRead] = new(PermissionNames.TenantScriptsRead, PermissionScopeKind.Tenant),
       [PolicyNames.RequireScriptsWrite] = new(PermissionNames.TenantScriptsWrite, PermissionScopeKind.Tenant),
       [PolicyNames.RequireDeviceGroupAssignDevices] = new(PermissionNames.DeviceGroupAssignDevices, PermissionScopeKind.DeviceGroup),

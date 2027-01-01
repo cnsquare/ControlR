@@ -11,6 +11,7 @@ public static class PolicyNames
   public const string RequireCustomersRead = "RequireCustomersRead";
   public const string RequireRecordingsDelete = "RequireRecordingsDelete";
   public const string RequireRecordingsRead = "RequireRecordingsRead";
+  public const string RequireRemoteSessionLogsDelete = "RequireRemoteSessionLogsDelete";
   public const string RequireScriptsRead = "RequireScriptsRead";
   public const string RequireScriptsWrite = "RequireScriptsWrite";
   public const string RequireCustomersWrite = "RequireCustomersWrite";

@@ -105,6 +105,7 @@ public static class PermissionCatalog
     Add(PermissionNames.TenantTagsWrite, PermissionCategories.Tenants, "Manage Tags", "Create, update, and delete tag definitions within the tenant.", tenant);
     Add(PermissionNames.TenantPermissionsRead, PermissionCategories.Tenants, "Read Permissions", "View permission assignments within the tenant.", tenant);
     Add(PermissionNames.TenantAuthorizationLogsRead, PermissionCategories.Tenants, "Read Authorization Logs", "View the tenant's authorization change log.", tenant);
+    Add(PermissionNames.TenantRemoteSessionLogsDelete, PermissionCategories.Tenants, "Delete Session History", "Delete individual entries from the tenant's remote session history.", tenant);
     Add(PermissionNames.TenantPermissionsWrite, PermissionCategories.Tenants, "Manage Permissions", "Create and update allow permission assignments within the tenant.", tenant, selfRemovable: false);
     Add(PermissionNames.TenantPermissionsDeny, PermissionCategories.Tenants, "Manage Deny Permissions", "Create and update deny permission assignments. Required for deny-effect assignments at any scope, including server scope.", tenant, selfRemovable: false);
 

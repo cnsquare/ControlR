@@ -21,4 +21,17 @@ internal partial class V1Api
       return await response.Content.ReadFromJsonAsync<RemoteSessionLogDto[]>(cancellationToken);
     });
   }
+
+  async Task<ApiResult> IRemoteSessionLogsApi.DeleteRemoteSessionLog(
+    Guid tenantId,
+    Guid id,
+    CancellationToken cancellationToken)
+  {
+    return await _client.ExecuteApiCall(async () =>
+    {
+      using var response = await _client.HttpClient.DeleteAsync(
+        $"{HttpConstants.V1.RemoteSessionLogsEndpoint}/{id}?tenantId={tenantId}", cancellationToken);
+      await response.EnsureSuccessStatusCodeWithDetails();
+    });
+  }
 }
