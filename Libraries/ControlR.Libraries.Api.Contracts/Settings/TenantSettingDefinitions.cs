@@ -15,16 +15,8 @@ public static class TenantSettingDefinitions
   [
     AppendInstanceId,
     InstanceId,
-    NotifyUserOnSessionStart,
-    AgentDisplayName
+    NotifyUserOnSessionStart
   ];
-  public static SettingDefinition<string?> AgentDisplayName { get; } =
-    new(
-      TenantSettingNames.AgentDisplayName,
-      null,
-      value => ParseResult<string?>.Success(string.IsNullOrWhiteSpace(value) ? null : value.Trim()),
-      validate: GetAgentDisplayNameError,
-      invalidValueMessageFactory: settingName => $"{settingName} has an invalid value.");
   public static SettingDefinition<bool?> AppendInstanceId { get; } =
     new(
       TenantSettingNames.AppendInstanceId,
@@ -64,8 +56,7 @@ public static class TenantSettingDefinitions
     return new TenantSettingsDto(
       Read(AppendInstanceId),
       Read(InstanceId),
-      Read(NotifyUserOnSessionStart),
-      Read(AgentDisplayName));
+      Read(NotifyUserOnSessionStart));
   }
 
   /// <summary>
@@ -116,8 +107,7 @@ public static class TenantSettingDefinitions
     [
       (AppendInstanceId.Name, AppendInstanceId.FormatValue(settings.AppendInstanceId)),
       (InstanceId.Name, InstanceId.FormatValue(settings.InstanceId)),
-      (NotifyUserOnSessionStart.Name, NotifyUserOnSessionStart.FormatValue(settings.NotifyUserOnSessionStart)),
-      (AgentDisplayName.Name, AgentDisplayName.FormatValue(settings.AgentDisplayName))
+      (NotifyUserOnSessionStart.Name, NotifyUserOnSessionStart.FormatValue(settings.NotifyUserOnSessionStart))
     ];
   }
 

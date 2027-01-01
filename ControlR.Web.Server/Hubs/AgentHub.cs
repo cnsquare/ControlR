@@ -225,8 +225,9 @@ public class AgentHub(
   }
 
   /// <summary>
-  /// The name chosen for this device's tenant, or null for the default. The tenant comes from the
-  /// device this connection proved it is, never from anything the caller sends.
+  /// The name chosen for this specific device, or null for the default. The device comes from the
+  /// one this connection proved it is, never from anything the caller sends, so a device can only
+  /// ever read its own name.
   /// </summary>
   public async Task<string?> GetAgentDisplayName()
   {
@@ -235,11 +236,11 @@ public class AgentHub(
       return null;
     }
 
-    return await _appDb.TenantSettings
+    return await _appDb.Devices
       .IgnoreQueryFilters()
       .AsNoTracking()
-      .Where(x => x.TenantId == device.TenantId && x.Name == TenantSettingNames.AgentDisplayName)
-      .Select(x => x.Value)
+      .Where(x => x.Id == device.Id)
+      .Select(x => x.AgentDisplayName)
       .FirstOrDefaultAsync(Context.ConnectionAborted);
   }
 

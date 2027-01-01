@@ -2087,4 +2087,102 @@ public class DevicesControllerTests(ITestOutputHelper testOutput)
     Assert.Equal("My Alias", result.Value.Alias);
     Assert.Equal(deviceId, result.Value.Id);
   }
+
+  [Fact]
+  public async Task UpdateDeviceAgentName_WithValidName_ReturnsUpdatedDevice()
+  {
+    await using var testApp = await TestAppBuilder.CreateTestApp(_testOutputHelper);
+    using var scope = testApp.CreateScope();
+    var services = scope.ServiceProvider;
+    var controller = scope.CreateController<DevicesController>();
+    await using var db = services.GetRequiredService<AppDb>();
+
+    var userManager = services.GetRequiredService<UserManager<AppUser>>();
+    var deviceManager = services.GetRequiredService<IDeviceManager>();
+
+    var tenant = await services.CreateTestTenant();
+    var user = await services.CreateTestUser(tenant.Id, presets: PermissionPresets.DeviceSuperUser);
+
+    var deviceId = Guid.NewGuid();
+    await deviceManager.AddOrUpdate(CreateAgentNameTestDeviceDto(deviceId, tenant.Id), CreateAgentNameTestConnection());
+
+    await controller.SetControllerUser(user, userManager);
+
+    var request = new InternalDtos.UpdateDeviceAgentNameRequestDto(deviceId, "  Front Desk  ");
+
+    var result = await controller.UpdateDeviceAgentName(
+      deviceId,
+      request,
+      db,
+      services.GetRequiredService<IAuthorizationService>(),
+      services.GetRequiredService<IAgentVersionProvider>(),
+      services.GetRequiredService<ILogger<DevicesController>>());
+
+    Assert.NotNull(result.Value);
+    Assert.Equal("Front Desk", result.Value.AgentDisplayName);
+    Assert.Equal(deviceId, result.Value.Id);
+  }
+
+  [Fact]
+  public async Task UpdateDeviceAgentName_UnsafeName_ReturnsBadRequest()
+  {
+    await using var testApp = await TestAppBuilder.CreateTestApp(_testOutputHelper);
+    using var scope = testApp.CreateScope();
+    var services = scope.ServiceProvider;
+    var controller = scope.CreateController<DevicesController>();
+    await using var db = services.GetRequiredService<AppDb>();
+
+    var userManager = services.GetRequiredService<UserManager<AppUser>>();
+    var deviceManager = services.GetRequiredService<IDeviceManager>();
+
+    var tenant = await services.CreateTestTenant();
+    var user = await services.CreateTestUser(tenant.Id, presets: PermissionPresets.DeviceSuperUser);
+
+    var deviceId = Guid.NewGuid();
+    await deviceManager.AddOrUpdate(CreateAgentNameTestDeviceDto(deviceId, tenant.Id), CreateAgentNameTestConnection());
+
+    await controller.SetControllerUser(user, userManager);
+
+    var request = new InternalDtos.UpdateDeviceAgentNameRequestDto(deviceId, "a & calc");
+
+    var result = await controller.UpdateDeviceAgentName(
+      deviceId,
+      request,
+      db,
+      services.GetRequiredService<IAuthorizationService>(),
+      services.GetRequiredService<IAgentVersionProvider>(),
+      services.GetRequiredService<ILogger<DevicesController>>());
+
+    Assert.Null(result.Value);
+    Assert.IsType<BadRequestObjectResult>(result.Result);
+  }
+
+  private static DeviceUpdateRequestDto CreateAgentNameTestDeviceDto(Guid deviceId, Guid tenantId) =>
+    new(
+      Name: "Test Device",
+      AgentVersion: "1.0.0",
+      CpuUtilization: 10,
+      Id: deviceId,
+      Is64Bit: true,
+      OsArchitecture: Architecture.X64,
+      Platform: SystemPlatform.Windows,
+      ProcessorCount: 8,
+      OsDescription: "Windows 10",
+      TenantId: tenantId,
+      TotalMemory: 16384,
+      TotalStorage: 1024000,
+      UsedMemory: 8192,
+      UsedStorage: 512000,
+      CurrentUsers: ["TestUser"],
+      MacAddresses: ["00:00:00:00:00:01"],
+      LocalIpV4: "192.168.0.1",
+      LocalIpV6: "fe80::1",
+      Drives: [new Drive { Name = "C:", VolumeLabel = "System", TotalSize = 1024000, FreeSpace = 512000 }]);
+
+  private static DeviceConnectionContext CreateAgentNameTestConnection() =>
+    new(
+      ConnectionId: "test-conn",
+      RemoteIpAddress: IPAddress.Loopback,
+      LastSeen: DateTimeOffset.UtcNow,
+      IsOnline: true);
 }

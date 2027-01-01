@@ -7,5 +7,4 @@ namespace ControlR.Libraries.Api.Contracts.Dtos.ServerApi.V1.TenantSettings;
 public sealed record TenantSettingsDto(
   bool? AppendInstanceId,
   string? InstanceId,
-  bool? NotifyUserOnSessionStart,
-  string? AgentDisplayName = null);
+  bool? NotifyUserOnSessionStart);

@@ -4,7 +4,6 @@ using ControlR.Libraries.Api.Contracts.Dtos.HubDtos;
 using ControlR.Libraries.Api.Contracts.Hubs.Clients;
 using ControlR.Libraries.Shared.Services.Encryption;
 using ControlR.Web.Server.Data;
-using ControlR.Web.Server.Data.Entities;
 using ControlR.Web.Server.Hubs;
 using ControlR.Web.Server.Options;
 using ControlR.Web.Server.Primitives;
@@ -32,38 +31,29 @@ public class AgentHubDeviceUpdateSecurityTests(ITestOutputHelper testOutput)
   private readonly ITestOutputHelper _testOutput = testOutput;
 
   [Fact]
-  public async Task GetAgentDisplayName_ReturnsOnlyTheVerifiedDevicesTenantName()
+  public async Task GetAgentDisplayName_ReturnsOnlyTheVerifiedDevicesOwnName()
   {
     await using var fixture = await HubFixture.Create(_testOutput, allowSelfBootstrap: true);
     var ct = TestContext.Current.CancellationToken;
 
+    var deviceId = Guid.NewGuid();
     var keyPair = fixture.KeyProvider.GenerateKeyPair();
     var signedDto = fixture.KeyProvider.Sign(
-      CreateDeviceDto(Guid.NewGuid(), fixture.TenantId),
+      CreateDeviceDto(deviceId, fixture.TenantId),
       keyPair.PrivateKey,
       Convert.ToBase64String(keyPair.PublicKey));
 
     Assert.Null(await fixture.Hub.GetAgentDisplayName());
     Assert.True((await fixture.Hub.UpdateDeviceSigned(signedDto)).IsSuccess);
+    // No per-device name set yet, so the default (null) is returned.
     Assert.Null(await fixture.Hub.GetAgentDisplayName());
 
-    var otherTenant = await fixture.Services.CreateTestTenant();
-    fixture.AppDb.TenantSettings.Add(new TenantSetting
-    {
-      Name = TenantSettingNames.AgentDisplayName,
-      TenantId = otherTenant.Id,
-      Value = "Theirs",
-    });
-    await fixture.AppDb.SaveChangesAsync(ct);
-
-    Assert.Null(await fixture.Hub.GetAgentDisplayName());
-
-    fixture.AppDb.TenantSettings.Add(new TenantSetting
-    {
-      Name = TenantSettingNames.AgentDisplayName,
-      TenantId = fixture.TenantId,
-      Value = "Mine",
-    });
+    // Setting this device's own name is what GetAgentDisplayName returns. The query is keyed on the
+    // verified device's id, so a connection can only ever read its own name.
+    var mine = await fixture.AppDb.Devices
+      .IgnoreQueryFilters()
+      .FirstAsync(x => x.Id == deviceId, ct);
+    mine.AgentDisplayName = "Mine";
     await fixture.AppDb.SaveChangesAsync(ct);
 
     Assert.Equal("Mine", await fixture.Hub.GetAgentDisplayName());

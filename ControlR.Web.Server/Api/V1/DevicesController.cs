@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Asp.Versioning;
 using ControlR.Libraries.Api.Contracts.Hubs.Clients;
+using ControlR.Libraries.Api.Contracts.Settings;
 using ControlR.Web.Server.Authz.Permissions;
 using ControlR.Web.Server.Extensions.Dtos.V1;
 using ControlR.Web.Server.Services.Authorization;
@@ -377,6 +378,64 @@ public class DevicesController(IDeviceAccessScopeResolver deviceAccessScopeResol
     }
 
     device.Alias = requestDto.Alias ?? string.Empty;
+    await appDb.SaveChangesAsync(cancellationToken);
+
+    var isOutdated = await agentVersionProvider.IsAgentOutdated(device.AgentVersion, cancellationToken);
+    return device.ToV1ResponseDto(isOutdated);
+  }
+
+  [HttpPatch("{deviceId:guid}/agent-name")]
+  [ProducesResponseType<DeviceResponseDto>(StatusCodes.Status200OK)]
+  [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
+  [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/problem+json")]
+  public async Task<ActionResult<DeviceResponseDto>> UpdateDeviceAgentName(
+    [FromRoute] Guid deviceId,
+    [FromBody] V1Dtos.UpdateDeviceAgentNameRequestDto requestDto,
+    [FromServices] AppDb appDb,
+    [FromServices] IAgentVersionProvider agentVersionProvider,
+    [FromServices] IAuthorizationService authorizationService,
+    [FromServices] ILogger<DevicesController> logger,
+    CancellationToken cancellationToken)
+  {
+    if (deviceId != requestDto.DeviceId)
+    {
+      return Problem(
+        detail: "Device ID mismatch.",
+        statusCode: StatusCodes.Status400BadRequest,
+        title: V1ProblemTitles.InvalidRequest);
+    }
+
+    var normalized = string.IsNullOrWhiteSpace(requestDto.AgentDisplayName)
+      ? null
+      : requestDto.AgentDisplayName.Trim();
+
+    if (TenantSettingDefinitions.GetAgentDisplayNameError(normalized) is { } error)
+    {
+      return Problem(
+        detail: error,
+        statusCode: StatusCodes.Status400BadRequest,
+        title: V1ProblemTitles.InvalidRequest);
+    }
+
+    var device = await appDb.Devices.FirstOrDefaultAsync(x => x.Id == deviceId, cancellationToken);
+    if (device is null)
+    {
+      logger.LogWarning("Device {DeviceId} not found for agent-name update.", deviceId);
+      return NotFound();
+    }
+
+    if (!User.CanAccessTenant(device.TenantId))
+    {
+      return NotFound();
+    }
+
+    var authResult = await authorizationService.AuthorizeAsync(User, device, DeviceResourcePolicies.AliasWrite);
+    if (!authResult.Succeeded)
+    {
+      return NotFound();
+    }
+
+    device.AgentDisplayName = normalized;
     await appDb.SaveChangesAsync(cancellationToken);
 
     var isOutdated = await agentVersionProvider.IsAgentOutdated(device.AgentVersion, cancellationToken);

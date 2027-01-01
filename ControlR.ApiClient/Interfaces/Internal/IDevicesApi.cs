@@ -22,4 +22,6 @@ public interface IDevicesApi
   Task<ApiResult<DeviceSearchResponseDto>> SearchDevices(DeviceSearchRequestDto request, CancellationToken cancellationToken = default);
   [ApiRoute($"{HttpConstants.Internal.DevicesEndpoint}/{{deviceId}}/alias", "PATCH")]
   Task<ApiResult<DeviceResponseDto>> UpdateDeviceAlias(UpdateDeviceAliasRequestDto request, CancellationToken cancellationToken = default);
+  [ApiRoute($"{HttpConstants.Internal.DevicesEndpoint}/{{deviceId}}/agent-name", "PATCH")]
+  Task<ApiResult<DeviceResponseDto>> UpdateDeviceAgentName(UpdateDeviceAgentNameRequestDto request, CancellationToken cancellationToken = default);
 }

@@ -48,6 +48,7 @@ public static class EntityToInternalDtoExtensions
       device.DnsHostName)
     {
       Alias = device.Alias,
+      AgentDisplayName = device.AgentDisplayName,
       CustomerId = device.CustomerId,
       CustomerName = device.Customer?.Name,
       TagIds = device.Tags?.Select(x => x.Id).ToImmutableArray()

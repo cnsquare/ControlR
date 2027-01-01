@@ -8,6 +8,13 @@ namespace ControlR.Web.Server.Data.Entities;
 
 public class Device : TenantEntityBase
 {
+  /// <summary>
+  /// A per-device override for the name the agent applies to the operating system (Windows Services
+  /// and Installed Apps). Null or empty means use the OS default. Windows only.
+  /// </summary>
+  [StringLength(60)]
+  public string? AgentDisplayName { get; set; }
+
   [StringLength(50)]
   public string AgentVersion { get; set; } = string.Empty;
 

@@ -29,4 +29,7 @@ public interface IDevicesApi
 
   [ApiRoute($"{HttpConstants.V1.DevicesEndpoint}/{{deviceId}}/alias", "PATCH")]
   Task<ApiResult<DeviceResponseDto>> UpdateDeviceAlias(UpdateDeviceAliasRequestDto request, CancellationToken cancellationToken = default);
+
+  [ApiRoute($"{HttpConstants.V1.DevicesEndpoint}/{{deviceId}}/agent-name", "PATCH")]
+  Task<ApiResult<DeviceResponseDto>> UpdateDeviceAgentName(UpdateDeviceAgentNameRequestDto request, CancellationToken cancellationToken = default);
 }

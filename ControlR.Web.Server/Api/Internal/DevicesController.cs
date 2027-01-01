@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using ControlR.Libraries.Api.Contracts.Settings;
 using ControlR.Web.Server.Authz.Permissions;
 using ControlR.Web.Server.Extensions.Dtos.Internal;
 using ControlR.Web.Server.Services.Authorization;
@@ -292,6 +293,53 @@ public class DevicesController(
     }
 
     device.Alias = requestDto.Alias ?? string.Empty;
+    await appDb.SaveChangesAsync();
+
+    var isOutdated = await agentVersionProvider.IsAgentOutdated(device.AgentVersion);
+    return device.ToInternalResponseDto(isOutdated);
+  }
+
+  [HttpPatch("{deviceId:guid}/agent-name")]
+  [Authorize]
+  [ApiDeprecated("/api/v1/devices/{deviceId}/agent-name", Note = "The replacement resolves the device across tenants and enforces tenant access before the resource policy.")]
+  public async Task<ActionResult<InternalDtos.DeviceResponseDto>> UpdateDeviceAgentName(
+    [FromRoute] Guid deviceId,
+    [FromBody] InternalDtos.UpdateDeviceAgentNameRequestDto requestDto,
+    [FromServices] AppDb appDb,
+    [FromServices] IAuthorizationService authorizationService,
+    [FromServices] IAgentVersionProvider agentVersionProvider,
+    [FromServices] ILogger<DevicesController> logger)
+  {
+    if (deviceId != requestDto.DeviceId)
+    {
+      return BadRequest("Device ID mismatch.");
+    }
+
+    var normalized = string.IsNullOrWhiteSpace(requestDto.AgentDisplayName)
+      ? null
+      : requestDto.AgentDisplayName.Trim();
+
+    if (TenantSettingDefinitions.GetAgentDisplayNameError(normalized) is { } error)
+    {
+      return BadRequest(error);
+    }
+
+    var device = await appDb.Devices.FirstOrDefaultAsync(x => x.Id == deviceId);
+    if (device is null)
+    {
+      logger.LogWarning("Device {DeviceId} not found for agent-name update.", deviceId);
+      return NotFound();
+    }
+
+    var authResult =
+      await authorizationService.AuthorizeAsync(User, device, DeviceResourcePolicies.AliasWrite);
+    if (!authResult.Succeeded)
+    {
+      logger.LogWarning("User {UserName} denied access to update agent name for device {DeviceId}.", User.Identity?.Name, deviceId);
+      return NotFound();
+    }
+
+    device.AgentDisplayName = normalized;
     await appDb.SaveChangesAsync();
 
     var isOutdated = await agentVersionProvider.IsAgentOutdated(device.AgentVersion);

@@ -44,6 +44,42 @@
           }
         </div>
 
+        @if (Device.Platform == SystemPlatform.Windows)
+        {
+          <MudTooltip Text="The name shown for the agent in Windows Services and Installed Apps. The device applies a change within a few minutes. Leave it empty for the default. Windows only.">
+            <MudText Typo="Typo.subtitle1" Color="Color.Secondary">
+              Agent Name:
+            </MudText>
+          </MudTooltip>
+          <div class="d-flex align-center gap-2">
+            @if (_isEditingAgentName)
+            {
+              <MudTextField T="string" @bind-Value="_agentNameValue" Immediate Variant="Variant.Text" MaxLength="60"
+                            Placeholder="(default)" Disabled="@_isSavingAgentName"
+                            Validation="@((string x) => ValidateAgentName(x))" @onkeydown="HandleAgentNameKeyDown"
+                            Class="flex-grow-1" />
+              <MudTooltip Text="Cancel">
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default" Size="Size.Small"
+                               Disabled="@_isSavingAgentName" OnClick="CancelEditAgentName" />
+              </MudTooltip>
+              <MudTooltip Text="Save">
+                <MudIconButton Icon="@Icons.Material.Filled.Check" Color="Color.Primary" Size="Size.Small"
+                               Disabled="@_isSavingAgentName" OnClick="SaveAgentName" />
+              </MudTooltip>
+            }
+            else
+            {
+              <MudText Typo="Typo.body1" Class="flex-grow-1 align-self-center">
+                @(string.IsNullOrWhiteSpace(_agentNameValue) ? "(default)" : _agentNameValue)
+              </MudText>
+              <MudTooltip Text="Edit Agent Name">
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Default" Size="Size.Small"
+                               OnClick="StartEditAgentName" />
+              </MudTooltip>
+            }
+          </div>
+        }
+
         <MudText Typo="Typo.subtitle1" Color="Color.Secondary">
           Customer:
         </MudText>

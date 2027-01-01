@@ -116,4 +116,15 @@ internal partial class V1Api
       return await response.Content.ReadFromJsonAsync<DeviceResponseDto>(cancellationToken);
     });
   }
+
+  async Task<ApiResult<DeviceResponseDto>> IDevicesApi.UpdateDeviceAgentName(UpdateDeviceAgentNameRequestDto request, CancellationToken cancellationToken)
+  {
+    return await _client.ExecuteApiCall(async () =>
+    {
+      using var content = JsonContent.Create(request);
+      using var response = await _client.HttpClient.PatchAsync($"{HttpConstants.V1.DevicesEndpoint}/{request.DeviceId}/agent-name", content, cancellationToken);
+      await response.EnsureSuccessStatusCodeWithDetails();
+      return await response.Content.ReadFromJsonAsync<DeviceResponseDto>(cancellationToken);
+    });
+  }
 }

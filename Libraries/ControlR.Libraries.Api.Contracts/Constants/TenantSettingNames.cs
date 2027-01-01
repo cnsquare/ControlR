@@ -2,7 +2,6 @@ namespace ControlR.Libraries.Api.Contracts.Constants;
 
 public static class TenantSettingNames
 {
-  public const string AgentDisplayName = "agent-display-name";
   public const string AppendInstanceId = "append-instance-id";
   /// <summary>
   /// The tenant's server-generated active fleet enrollment secret. Internal and server-managed, not
